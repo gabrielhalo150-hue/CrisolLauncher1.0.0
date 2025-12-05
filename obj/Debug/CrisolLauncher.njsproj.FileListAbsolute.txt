@@ -1,0 +1,3 @@
+C:\Users\lolio\source\repos\CrisolLauncher\CrisolLauncher\obj\Debug\CrisolLauncher.njsproj.AssemblyReference.cache
+C:\Users\lolio\source\repos\CrisolLauncher\CrisolLauncher\obj\Debug\CrisolLauncher.njsproj.CoreCompileInputs.cache
+C:\Users\lolio\source\repos\CrisolLauncher\CrisolLauncher\bin\Microsoft.NodejsTools.WebRole.dll

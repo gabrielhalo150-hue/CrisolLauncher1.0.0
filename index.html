@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crisol Launcher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0f0f13;
+            color: #e0e0e0;
+            overflow: hidden;
+            font-family: 'Segoe UI', sans-serif;
+            user-select: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #15151a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3d3d5c;
+            border-radius: 5px;
+        }
+
+        .drag-region {
+            -webkit-app-region: drag;
+        }
+
+        .no-drag {
+            -webkit-app-region: no-drag;
+        }
+
+        /* Contenedores */
+        .view-container {
+            height: calc(100vh - 110px);
+            overflow-y: auto;
+            padding: 2rem;
+            position: relative;
+        }
+
+        .hidden-view {
+            display: none !important;
+        }
+
+        /* GRID */
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+            margin: 1.5rem 0 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #2a2a35;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .count-badge {
+            background: #2a2a35;
+            color: #888;
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .game-card {
+            background: #1e1e24;
+            border-radius: 6px;
+            position: relative;
+            cursor: pointer;
+            aspect-ratio: 2/3;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: border-color 0.2s;
+        }
+
+            .game-card:hover {
+                border-color: #6366f1;
+                z-index: 5;
+            }
+
+        .game-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background-color: #1a1a20;
+            transition: opacity 0.3s;
+        }
+
+        .game-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 15, 19, 0.95);
+            padding: 8px;
+            transform: translateY(100%);
+            transition: transform 0.2s;
+            border-top: 1px solid #333;
+        }
+
+        .game-card:hover .game-overlay {
+            transform: translateY(0);
+        }
+
+        .game-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #fff;
+            text-align: center;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .platform-badge {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            background: rgba(0,0,0,0.8);
+            color: #ccc;
+            font-size: 0.6rem;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-weight: bold;
+            pointer-events: none;
+        }
+
+        /* VISTA DETALLE ESTILO STEAM */
+        #detail-view {
+            background: #0f0f13;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 50;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hero-banner {
+            height: 350px;
+            width: 100%;
+            background-size: cover;
+            background-position: center top;
+            position: relative;
+            mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 60%, rgba(0,0,0,0));
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 60%, rgba(0,0,0,0));
+        }
+
+        .detail-content {
+            padding: 0 3rem;
+            margin-top: -80px;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            gap: 2rem;
+        }
+
+        .cover-art {
+            width: 220px;
+            border-radius: 4px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            align-self: flex-start;
+        }
+
+        .game-info {
+            flex-grow: 1;
+            padding-top: 2rem;
+        }
+
+        .detail-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            margin-bottom: 1.5rem;
+            line-height: 1.1;
+        }
+
+        .action-bar {
+            background: #1b2838;
+            padding: 1.5rem;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .btn-play {
+            background: linear-gradient(90deg, #47b01d 0%, #5ccb2a 100%);
+            color: white;
+            padding: 12px 40px;
+            border-radius: 2px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: filter 0.2s;
+            border: none;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+            .btn-play:hover {
+                filter: brightness(1.2);
+            }
+
+            .btn-play.install {
+                background: #2a475e;
+                color: #66c0f4;
+            }
+        /* Estilo instalar */
+
+        .btn-icon {
+            background: #2a3f5a;
+            color: #67c1f5;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+            .btn-icon:hover {
+                background: #67c1f5;
+                color: #fff;
+            }
+
+        /* MENU CONTEXTUAL (Settings) */
+        #settings-menu {
+            position: absolute;
+            background: #2a2a35;
+            border: 1px solid #3d3d5c;
+            border-radius: 4px;
+            padding: 5px 0;
+            min-width: 200px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            z-index: 100;
+            display: none;
+        }
+
+        .menu-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            color: #ddd;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .menu-item:hover {
+                background: #4e4ecc;
+                color: white;
+            }
+
+            .menu-item svg {
+                width: 16px;
+                height: 16px;
+                opacity: 0.7;
+            }
+
+        /* UI Base */
+        .search-input {
+            background: #15151a;
+            border: 1px solid #2a2a35;
+            padding: 6px 12px;
+            border-radius: 4px;
+            color: white;
+            width: 200px;
+            outline: none;
+            font-size: 0.9rem;
+        }
+
+            .search-input:focus {
+                border-color: #6366f1;
+            }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            color: #aaa;
+            font-size: 0.85rem;
+            gap: 6px;
+        }
+
+        .toggle-checkbox {
+            accent-color: #6366f1;
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <div class="h-10 bg-[#15151a] flex justify-between items-center px-4 drag-region border-b border-[#2a2a35]">
+        <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-indigo-500"></div><span class="font-bold tracking-wide text-indigo-400">CRISOL</span><span class="text-xs text-gray-600 border-l border-gray-700 pl-2 ml-1" id="status-text">Listo</span></div>
+        <div class="flex gap-1 no-drag">
+            <button onclick="ipc.send('window-minimize')" class="w-8 h-8 hover:bg-[#2a2a35] text-gray-400 rounded">_</button>
+            <button onclick="ipc.send('window-maximize')" class="w-8 h-8 hover:bg-[#2a2a35] text-gray-400 rounded">□</button>
+            <button onclick="ipc.send('window-close')" class="w-8 h-8 hover:bg-red-900/50 hover:text-red-200 text-gray-400 rounded">✕</button>
+        </div>
+    </div>
+
+    <!-- TOOLBAR (Solo visible en Grid) -->
+    <div id="main-toolbar" class="h-16 bg-[#1a1a20] flex items-center px-4 gap-4 shadow-xl z-20 relative border-b border-[#2a2a35] overflow-x-auto no-drag">
+        <input type="text" id="search-input" placeholder="Buscar..." class="search-input flex-shrink-0" oninput="applyFilters()">
+        <div class="h-6 w-px bg-[#2a2a35] flex-shrink-0"></div>
+        <label class="toggle-label flex-shrink-0"><input type="checkbox" id="chk-installed-only" class="toggle-checkbox" onchange="applyFilters()"><span>Instalados</span></label>
+        <label class="toggle-label text-red-300 flex-shrink-0 border-l border-r border-[#2a2a35] px-3 font-semibold"><input type="checkbox" id="chk-hide-junk" checked class="toggle-checkbox" onchange="applyFilters()"><span>Ocultar Herramientas</span></label>
+        <label class="toggle-label flex-shrink-0"><input type="checkbox" id="chk-show-library" checked class="toggle-checkbox" onchange="applyFilters()"><span>Biblioteca</span></label>
+        <div class="flex-grow"></div>
+        <button onclick="location.reload()" class="bg-[#2a2a35] hover:bg-[#353545] text-gray-300 px-3 py-1 rounded text-sm transition flex-shrink-0">Recargar</button>
+    </div>
+
+    <!-- CONTENEDOR VISTAS -->
+    <div style="position: relative; height: calc(100vh - 104px);">
+
+        <!-- VISTA GRID (PRINCIPAL) -->
+        <div id="grid-view" class="view-container">
+            <div id="section-installed-container" class="hidden">
+                <div class="section-title"><span class="text-green-500 text-xl">●</span> Instalados <span id="count-installed" class="count-badge">0</span></div>
+                <div id="grid-installed" class="game-grid"></div>
+            </div>
+            <div id="section-library-container" class="hidden">
+                <div class="section-title"><span class="text-gray-500 text-xl">●</span> Biblioteca <span id="count-library" class="count-badge">0</span></div>
+                <div id="grid-library" class="game-grid"></div>
+            </div>
+            <div id="loading-state" class="text-center mt-20 text-gray-500"><p class="text-lg">Cargando biblioteca...</p></div>
+        </div>
+
+        <!-- VISTA DETALLE (STEAM STYLE) -->
+        <div id="detail-view" class="hidden-view">
+            <!-- Botón Volver Flotante -->
+            <button onclick="closeDetail()" class="absolute top-4 left-4 z-50 bg-black/50 hover:bg-black/80 text-white px-4 py-2 rounded backdrop-blur no-drag">← VOLVER A LA BIBLIOTECA</button>
+
+            <div class="hero-banner" id="detail-banner"></div>
+
+            <div class="detail-content">
+                <div class="shrink-0">
+                    <img id="detail-cover" src="" class="cover-art">
+                </div>
+                <div class="game-info">
+                    <h1 id="detail-title" class="detail-title">Nombre del Juego</h1>
+
+                    <div class="action-bar">
+                        <button id="btn-action" class="btn-play">JUGAR</button>
+
+                        <!-- BOTÓN TUERCA -->
+                        <div style="position: relative;">
+                            <div class="btn-icon" onclick="toggleSettings(event)">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="24" height="24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            </div>
+
+                            <!-- MENU DESPLEGABLE -->
+                            <div id="settings-menu">
+                                <div class="menu-item" onclick="detailAction('files')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+                                    Ver archivos locales
+                                </div>
+                                <div class="menu-item text-red-400" onclick="detailAction('uninstall')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    Desinstalar
+                                </div>
+                                <div class="border-t border-gray-600 my-1"></div>
+                                <div class="menu-item text-gray-400 text-xs cursor-default">
+                                    ID: <span id="prop-id" class="ml-1 text-white"></span>
+                                </div>
+                                <div class="menu-item text-gray-400 text-xs cursor-default truncate max-w-[200px]">
+                                    Ruta: <span id="prop-path" class="ml-1 text-white"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 text-gray-400 text-sm">
+                        <p>Última vez jugado: <span id="detail-last-played" class="text-white">--</span></p>
+                        <p>Tiempo de juego: <span id="detail-play-time" class="text-white">--</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        const ipc = ipcRenderer;
+
+        // Elementos DOM
+        const gridView = document.getElementById('grid-view');
+        const detailView = document.getElementById('detail-view');
+        const settingsMenu = document.getElementById('settings-menu');
+        let allGames = [];
+        let currentGame = null; // Juego seleccionado actualmente
+
+        // LISTA NEGRA Y JUNK (Igual que antes)
+        const BLACKLIST_IDS = new Set(['228980', '228990', '1002', '1003', '1004', '1005', '1493710', '1826330', '1391110', '1070560', '1628350', '891390', '1245040', '559650', '2166940', '2348590', '1289310', '302320', '250820', '250824']);
+        const JUNK_KEYWORDS = ['server', 'tool', 'sdk', 'beta', 'demo', 'redist', 'config', 'install', 'soundtrack', 'driver', 'artwork', 'common', 'shared', 'directx', 'dedicated', 'media', 'add-on', 'trail', 'public test'];
+
+        // COLA DE NOMBRES
+        const nameQueue = [];
+        let isProcessingQueue = false;
+
+        // --- FORMATO DE TIEMPO Y FECHA ---
+        function formatPlayTime(minutes) {
+            if (!minutes || minutes === 0) return "--";
+            const hours = (minutes / 60).toFixed(1);
+            return `${hours} horas`;
+        }
+
+        function formatLastPlayed(timestamp) {
+            if (!timestamp || timestamp === 0) return "Nunca";
+            const date = new Date(timestamp * 1000);
+            const now = new Date();
+
+            // Si es hoy
+            if (date.toDateString() === now.toDateString()) return "Hoy";
+
+            // Si fue ayer
+            const yesterday = new Date(now);
+            yesterday.setDate(now.getDate() - 1);
+            if (date.toDateString() === yesterday.toDateString()) return "Ayer";
+
+            // Formato normal: 24 ene 2024
+            return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        // --- FUNCIONES DE NAVEGACIÓN ---
+        function openDetail(gameId) {
+            currentGame = allGames.find(g => g.id == gameId);
+            if (!currentGame) return;
+
+            // Rellenar datos
+            document.getElementById('detail-title').innerText = currentGame.title;
+
+            // Poner Stats Reales
+            document.getElementById('detail-play-time').innerText = formatPlayTime(currentGame.playTime);
+            document.getElementById('detail-last-played').innerText = formatLastPlayed(currentGame.lastPlayed);
+
+            const imgUrl = currentGame.image || `https://placehold.co/600x900/222/888?text=${encodeURIComponent(currentGame.title.substring(0, 3))}`;
+            document.getElementById('detail-cover').src = imgUrl;
+
+            // Banner
+            const bannerUrl = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${currentGame.appId}/library_hero.jpg`;
+            document.getElementById('detail-banner').style.backgroundImage = `url('${bannerUrl}'), url('${imgUrl}')`;
+
+            // Configurar Botón Principal
+            const btn = document.getElementById('btn-action');
+            if (currentGame.installed) {
+                btn.innerText = "JUGAR";
+                btn.className = "btn-play";
+                btn.onclick = () => ipc.send('launch-game-real', currentGame.path);
+            } else {
+                btn.innerText = "INSTALAR";
+                btn.className = "btn-play install";
+                btn.onclick = () => ipc.send('launch-game-real', currentGame.path); // Steam protocol handles install
+            }
+
+            // Propiedades en menú
+            document.getElementById('prop-id').innerText = currentGame.appId;
+            document.getElementById('prop-path').innerText = currentGame.path;
+
+            // Cambiar vistas
+            gridView.classList.add('hidden-view');
+            document.getElementById('main-toolbar').classList.add('hidden-view'); // Ocultar barra búsqueda
+            detailView.classList.remove('hidden-view');
+        }
+
+        function closeDetail() {
+            detailView.classList.add('hidden-view');
+            gridView.classList.remove('hidden-view');
+            document.getElementById('main-toolbar').classList.remove('hidden-view');
+            settingsMenu.style.display = 'none'; // Cerrar menú si estaba abierto
+        }
+
+        function toggleSettings(e) {
+            e.stopPropagation();
+            settingsMenu.style.display = settingsMenu.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function detailAction(action) {
+            if (!currentGame) return;
+            if (action === 'files') {
+                ipc.send('open-folder', currentGame.path);
+            } else if (action === 'uninstall') {
+                if (confirm(`¿Desinstalar ${currentGame.title}?`)) {
+                    ipc.send('uninstall-game', currentGame);
+                }
+            }
+            settingsMenu.style.display = 'none';
+        }
+
+        // Cierra el menú si clickeas fuera
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#settings-menu') && !e.target.closest('.btn-icon')) {
+                settingsMenu.style.display = 'none';
+            }
+        });
+
+        // --- SISTEMA DE CARGA (IGUAL QUE ANTES) ---
+        async function processQueue() {
+            if (isProcessingQueue || nameQueue.length === 0) return;
+            isProcessingQueue = true;
+            document.getElementById('status-text').textContent = `...`;
+
+            while (nameQueue.length > 0) {
+                const game = nameQueue.shift();
+                if (document.getElementById('chk-hide-junk').checked && BLACKLIST_IDS.has(game.appId)) continue;
+
+                try {
+                    await new Promise(r => setTimeout(r, 50));
+                    const realName = await ipc.invoke('fetch-steam-name', game.appId);
+                    if (realName && !realName.startsWith('App ')) {
+                        game.title = realName;
+                        if (document.getElementById('chk-hide-junk').checked && isJunk(realName)) {
+                            // Si estamos en grid, ocultar tarjeta
+                            const card = document.getElementById(`card-${game.id}`);
+                            if (card) card.style.display = 'none';
+                        } else {
+                            // Actualizar nombre visualmente
+                            const titleEl = document.getElementById(`title-${game.id}`);
+                            if (titleEl) titleEl.textContent = realName;
+                        }
+                    }
+                } catch (e) { }
+            }
+            document.getElementById('status-text').textContent = 'Listo';
+            isProcessingQueue = false;
+        }
+
+        function isJunk(title) { return JUNK_KEYWORDS.some(k => title.toLowerCase().includes(k)); }
+
+        window.onload = async () => {
+            try {
+                const games = await ipc.invoke('scan-games-real');
+                allGames = games;
+                document.getElementById('status-text').textContent = `${games.length} items`;
+                applyFilters();
+                document.getElementById('loading-state').classList.add('hidden');
+                games.forEach(g => { if (g.needsNameFetch) nameQueue.push(g); });
+                processQueue();
+            } catch (err) {
+                document.getElementById('loading-state').innerHTML = `<span class="text-red-500">${err.message}</span>`;
+            }
+        };
+
+        ipc.on('scan-log', (e, msg) => document.getElementById('status-text').textContent = msg);
+
+        function applyFilters() {
+            const term = document.getElementById('search-input').value.toLowerCase();
+            const onlyInstalled = document.getElementById('chk-installed-only').checked;
+            const hideJunk = document.getElementById('chk-hide-junk').checked;
+            const showLibrary = document.getElementById('chk-show-library').checked;
+
+            const gridInst = document.getElementById('grid-installed');
+            const gridLib = document.getElementById('grid-library');
+            gridInst.innerHTML = ''; gridLib.innerHTML = '';
+
+            let cInst = 0, cLib = 0;
+            const sorted = [...allGames].sort((a, b) => a.title.localeCompare(b.title));
+
+            sorted.forEach(game => {
+                const t = game.title.toLowerCase();
+                if (hideJunk && (BLACKLIST_IDS.has(game.appId) || (isJunk(t) && !game.title.startsWith('App ')))) return;
+                if (term && !t.includes(term)) return;
+                if (onlyInstalled && !game.installed) return;
+                if (!game.installed && !showLibrary) return;
+
+                const card = createCard(game);
+                if (game.installed) { gridInst.appendChild(card); cInst++; }
+                else { gridLib.appendChild(card); cLib++; }
+            });
+
+            document.getElementById('section-installed-container').classList.toggle('hidden', cInst === 0);
+            document.getElementById('section-library-container').classList.toggle('hidden', cLib === 0);
+            document.getElementById('count-installed').textContent = cInst;
+            document.getElementById('count-library').textContent = cLib;
+        }
+
+        function createCard(game) {
+            const card = document.createElement('div');
+            card.className = 'game-card';
+            card.id = `card-${game.id}`;
+            // AHORA LLAMA A openDetail EN LUGAR DE LANZAR
+            card.onclick = () => openDetail(game.id);
+
+            const fallback = `https://placehold.co/600x900/222/888?text=${encodeURIComponent(game.title.substring(0, 3))}`;
+            card.innerHTML = `
+                    <div class="platform-badge">${game.platform}</div>
+                    <img src="${game.image || ''}" class="game-img" loading="lazy" onerror="this.src='${fallback}'">
+                    <div class="game-overlay"><div class="game-title" id="title-${game.id}">${game.title}</div></div>
+                `;
+            return card;
+        }
+    </script>
+</body>
+</html>
